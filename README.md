@@ -21,3 +21,7 @@ After your own first sign-in, turn off new sign-ups in Firebase under Authentica
 ## Privacy
 
 Your logs live in your own Firebase project. `firestore.rules` lets each person read and write only their own data. `.env.local`, `.firebaserc` and `private-starter.json` are ignored by git and must stay that way.
+
+## License
+
+[MIT](LICENSE)
