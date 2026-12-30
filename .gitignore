@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.log
+
+# Private: project settings and personal starter data. Never commit these.
+.env*
+!.env.example
+.firebaserc
+.firebase
+private-starter.json

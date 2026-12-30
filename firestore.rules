@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    // Each person reaches only their own data. Anything not listed here is closed.
+    match /users/{uid} {
+      allow read, write: if owner(uid);
+      match /{list}/{id} {
+        allow read, write: if owner(uid) && list in ['habits', 'logs', 'posts', 'pageGoals', 'pages'];
+      }
+    }
+  }
+}
