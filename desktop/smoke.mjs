@@ -13,7 +13,13 @@ for (let i = 0; i < 40 && count !== 5; i++) {
     const ws = new WebSocket(page.webSocketDebuggerUrl)
     count = await new Promise((done, fail) => {
       ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: "document.querySelector('.show-habits[aria-expanded=false]')?.click(); new Promise(r => setTimeout(() => r(document.querySelectorAll('#habit-list:not([hidden]) .row').length), 300))", awaitPromise: true } }))
-      ws.onmessage = m => done(JSON.parse(m.data).result.result.value)
+      ws.onmessage = m => {
+        const { result } = JSON.parse(m.data)
+        // The page can still be loading, which ends the question early. Then ask again.
+        if (result?.result) done(result.result.value)
+        else fail(new Error('Still loading'))
+      }
+      ws.onclose = fail
       ws.onerror = fail
     })
     ws.close()
