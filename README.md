@@ -2,6 +2,12 @@
 
 A small habit and content tracker that installs on desktop and Android, works offline and syncs through your own Firebase project.
 
+| Home | Calendar | Habits | Content |
+|---|---|---|---|
+| <img src="docs/home.png" width="200" alt="Home, where each habit is logged with a tap"> | <img src="docs/calendar.png" width="200" alt="Calendar with a weekly streak column"> | <img src="docs/habits.png" width="200" alt="Habits with monthly totals, goals and graphs"> | <img src="docs/content.png" width="200" alt="Content counters for each page"> |
+
+The screenshots show sample data.
+
 ## Run it
 
 1. `npm install`
