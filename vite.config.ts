@@ -7,9 +7,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 const starter = (command: string) =>
   command === 'serve' && existsSync('private-starter.json') ? readFileSync('private-starter.json', 'utf8') : 'null'
 
-export default defineConfig(({ command }) => ({
+// `--mode app` makes the files for the desktop and Android downloads: no Firebase settings and no service worker.
+export default defineConfig(({ command, mode }) => ({
+  ...(mode === 'app' ? { envDir: false as const, build: { outDir: 'dist-app' } } : {}),
   define: { __STARTER__: starter(command) },
-  plugins: [react(), VitePWA({
+  plugins: [react(), mode !== 'app' && VitePWA({
     registerType: 'autoUpdate',
     manifestFilename: 'app.webmanifest',
     includeAssets: ['icon.svg'],

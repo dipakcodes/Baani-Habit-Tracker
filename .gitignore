@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-app
+release
 .DS_Store
 *.log
 
@@ -9,3 +11,6 @@ dist
 .firebaserc
 .firebase
 private-starter.json
+*.p12
+*.jks
+*.keystore

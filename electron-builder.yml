@@ -1,0 +1,17 @@
+appId: io.github.dipakcodes.baani
+productName: Baani
+directories: { output: release, buildResources: desktop }
+files: [desktop/main.js, dist-app/**, '!node_modules/**']
+publish: null
+mac:
+  category: public.app-category.productivity
+  target: [{ target: dmg, arch: universal }]
+  artifactName: Baani-Mac.dmg
+  icon: desktop/icon.png
+  identity: '-' # signed on the build machine only, not with a paid Apple certificate
+  hardenedRuntime: false
+win:
+  target: [{ target: nsis, arch: x64 }]
+  artifactName: Baani-Windows.exe
+  icon: desktop/icon.png
+nsis: { oneClick: true, perMachine: false }

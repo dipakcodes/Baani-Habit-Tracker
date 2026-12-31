@@ -1,0 +1,93 @@
+# Builds the Mac, Windows and Android downloads. A tag such as v1.0.0 also publishes them as a release.
+name: Downloads
+on:
+  push:
+    tags: ['v*']
+    branches: ['test/**']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, flag: --mac, file: Baani-Mac.dmg }
+          - { os: windows-latest, flag: --win, file: Baani-Windows.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:app
+      - run: npx electron-builder ${{ matrix.flag }} --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Open the app from the finished download (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach release/Baani-Mac.dmg -mountpoint /tmp/baani -nobrowse -quiet
+          cp -R /tmp/baani/Baani.app /tmp/Baani.app
+          codesign --verify --deep --strict /tmp/Baani.app
+          lipo -archs /tmp/Baani.app/Contents/MacOS/Baani
+          node desktop/smoke.mjs /tmp/Baani.app/Contents/MacOS/Baani
+      - name: Install and open the app from the finished download (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process release/Baani-Windows.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Baani.exe | Select-Object -First 1
+          node desktop/smoke.mjs $exe.FullName
+      - uses: actions/upload-artifact@v7
+        with: { name: '${{ matrix.file }}', path: 'release/${{ matrix.file }}', if-no-files-found: error }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build:app && npx cap sync android
+      - name: Get the signing key
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          test -n "$KEY" || { echo "The ANDROID_KEYSTORE secret is missing."; exit 1; }
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/baani.p12"
+          echo "BAANI_KEYSTORE=$RUNNER_TEMP/baani.p12" >> "$GITHUB_ENV"
+      - run: ./gradlew assembleRelease --no-daemon -q && cp app/build/outputs/apk/release/app-release.apk ../Baani-Android.apk
+        working-directory: android
+        env:
+          BAANI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - run: sudo chmod 666 /dev/kvm
+      - name: Install and open the app on a test phone
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          script: bash android/smoke.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: android-screens, path: 'screen-*.png' }
+      - uses: actions/upload-artifact@v7
+        with: { name: Baani-Android.apk, path: Baani-Android.apk, if-no-files-found: error }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: Baani-*, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" Baani-Mac.dmg Baani-Windows.exe Baani-Android.apk --repo "$GITHUB_REPOSITORY" --title "Baani ${GITHUB_REF_NAME#v}" --notes "Pick the file for your device. The README explains how to open it the first time."
+        env: { GH_TOKEN: '${{ github.token }}' }
