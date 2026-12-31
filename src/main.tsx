@@ -14,6 +14,12 @@ import { HabitForm } from './HabitForm'
 
 const TABS = [['home', 'Home', Home], ['calendar', 'Calendar', CalendarCheck], ['habits', 'Habits', Grid3x3], ['content', 'Content', CalendarDays]] as const
 
+/** Android app only: from web engine 140 the page shows behind the phone's bars, so their icons must suit the look. */
+const matchPhoneBars = (theme: string) => {
+  const native = (window as { Capacitor?: { nativePromise?: (plugin: string, method: string, options: object) => Promise<unknown> } }).Capacitor?.nativePromise
+  if (native && Number(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1]) >= 140) native('SystemBars', 'setStyle', { style: theme === 'dark' ? 'DARK' : 'LIGHT' }).catch(() => {})
+}
+
 function App() {
   const { habits, logs, posts, pageGoals, pages } = useData()
   const today = useToday()
@@ -27,6 +33,7 @@ function App() {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#dfe3fb')
     localStorage.setItem('theme', theme)
+    matchPhoneBars(theme)
   }, [theme])
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
   const shared = { habits, index, today }
