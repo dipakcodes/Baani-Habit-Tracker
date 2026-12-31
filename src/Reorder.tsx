@@ -70,6 +70,8 @@ export function Reorder({ children, onMove }: { children: ReactNode; onMove: (id
     const drop = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return
       if (!dragging.current) return end()
+      // On a slow phone the hold timer can fire late, during what was really a quick tap.
+      if (ev.timeStamp - e.timeStamp < HOLD && Math.hypot(ev.clientX - startX, ev.clientY - startY) <= 8) { skipClick.current = false; return end() }
       const dy = place(), target = to
       const slot = target > from ? tops[target] + heights[target] - heights[from] - tops[from] : tops[target] - tops[from]
       const id = row.dataset.id!, moved = target !== from
