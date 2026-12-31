@@ -57,7 +57,7 @@ export function HabitForm({ habit, logCount, today, onClose }: { habit?: Habit; 
     if (capped && !goals.length) return setError('Add a goal with the daily amount to stay under.')
     if (new Set(goals.map(g => g.from)).size < goals.length) return setError('Two goals start in the same month. Change or remove one.')
     saveHabit({
-      id: habit?.id ?? newId(), createdAt: habit?.createdAt ?? Date.now(), name: name.trim(), type, icon, color, goals,
+      id: habit?.id ?? newId(), createdAt: habit?.createdAt ?? Date.now(), ...(habit?.order ? { order: habit.order } : {}), name: name.trim(), type, icon, color, goals,
       ...(type === 'number' && unit.trim() ? { unit: unit.trim() } : {}), ...(canLimit && limit ? { limit: true } : {}),
     })
     onClose()

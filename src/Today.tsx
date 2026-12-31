@@ -1,7 +1,8 @@
 import { FormEvent, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Moon, Plus, Sun, Trophy, X } from 'lucide-react'
 import { addDays, DayTotals, formatMonth, formatValue, Habit, isHit, Log, monthStatus, parseAmount, unitOf, weekStatus } from './logic'
-import { addRun, deleteLog, setLog } from './store'
+import { addRun, deleteLog, moveHabit, setLog } from './store'
+import { Reorder } from './Reorder'
 import { SyncButton } from './SyncButton'
 import { fmt, HabitIcon, Ring, Sheet, tint } from './ui'
 
@@ -27,10 +28,10 @@ export function Today({ habits, logs, index, date, today, theme, setDate, onThem
         </Ring>
         <button className="icon-btn" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}><ChevronRight size={20} /></button>
       </header>
-      <div className="rows">
+      <Reorder onMove={moveHabit}>
         {habits.map(h => <Row key={h.id} habit={h} days={index.get(h.id)} date={date} onLog={() => setLogging(h)} />)}
         {!habits.length && <button className="primary" onClick={onNew}><Plus size={18} />Create your first habit</button>}
-      </div>
+      </Reorder>
       {logging && <LogSheet habit={logging} date={date} today={today} days={index.get(logging.id)} logs={logs.filter(l => l.habitId === logging.id && l.date === date)} onClose={() => setLogging(null)} />}
     </section>
   )
@@ -47,7 +48,7 @@ function Row({ habit, days, date, onLog }: { habit: Habit; days?: DayTotals; dat
   const progress = habit.limit ? (count ? `Averaging ${amount}${goal ? `, limit ${formatValue(habit, goal)}` : ''}` : goal ? `Under ${formatValue(habit, goal)} a day` : 'Nothing this month')
     : goal ? `${habit.type === 'time' ? amount : done.toLocaleString('en-US')} of ${formatMonth(habit, goal)}` : `${amount} this month`
   return (
-    <button className="row glass" style={tint(habit.color)} data-logged={logged || undefined} aria-pressed={tick ? logged : undefined}
+    <button className="row glass" data-id={habit.id} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" style={tint(habit.color)} data-logged={logged || undefined} aria-pressed={tick ? logged : undefined}
       onClick={() => (tick ? setLog(habit.id, date, logged ? null : 1) : onLog())}>
       <span className="row-icon"><HabitIcon name={habit.icon} size={22} /></span>
       <span className="row-text"><b>{habit.name}</b>

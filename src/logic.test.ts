@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonths, countPosts, formatMonth, formatValue, goalFor, Habit, indexLogs, isHit, level, monthGoal, monthStatus, monthWeeks, parseAmount, pageTarget, Post, Status, upgradeGoal, upgradePost, weekDays, weekStart, weekStatus, weekStreak } from './logic'
+import { byPlace, reorder, addDays, addMonths, countPosts, formatMonth, formatValue, goalFor, Habit, indexLogs, isHit, level, monthGoal, monthStatus, monthWeeks, parseAmount, pageTarget, Post, Status, upgradeGoal, upgradePost, weekDays, weekStart, weekStatus, weekStreak } from './logic'
 
 const habit = (h: Partial<Habit>): Habit => ({ id: 'h', name: 'H', type: 'tick', icon: '', color: '', goals: [], createdAt: 0, ...h })
 const run = habit({ type: 'distance', goals: [
@@ -131,4 +131,18 @@ describe('content', () => {
     const old = (status: string, date = '') => upgradePost({ id: '', title: '', page: '', notes: '', date, status: status as Status }).status
     expect([old('idea'), old('shot'), old('ready'), old('ready', '2027-01-02'), old('posted', '2027-01-02')]).toEqual(['progress', 'progress', 'progress', 'scheduled', 'posted'])
   })
+})
+
+it('moves a habit to any place, and new habits still come last', () => {
+  const list = ['a', 'b', 'c', 'd'].map((id, i) => habit({ id, createdAt: i + 1 }))
+  const ids = (l: Habit[]) => l.map(h => h.id).join('')
+  expect(ids(reorder(list, 'a', 2))).toBe('bcad')
+  expect(ids(reorder(list, 'a', 3))).toBe('bcda')
+  expect(ids(reorder(list, 'd', 0))).toBe('dabc')
+  const moved = reorder(list, 'a', 2)
+  expect(ids([...moved].reverse().sort(byPlace))).toBe('bcad')
+  expect(ids([habit({ id: 'new', createdAt: Date.now() }), ...moved].sort(byPlace))).toBe('bcadnew')
+  const again = reorder(moved, 'b', 1)
+  expect(ids(again)).toBe('cbad')
+  expect(again[3]).toBe(moved[3])
 })

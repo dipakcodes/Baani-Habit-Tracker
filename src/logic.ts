@@ -18,6 +18,8 @@ export interface Habit {
   limit?: boolean // staying at or under the daily amount is the win, judged on the month's average
   goals: Goal[]
   createdAt: number
+  /** Place in the list, set once habits are dragged. Until then the oldest comes first. */
+  order?: number
 }
 export interface Log { id: string; habitId: string; date: string; value: number }
 export type Status = 'progress' | 'scheduled' | 'posted'
@@ -173,4 +175,14 @@ export const upgradeGoal = (habit: Habit, g: OldGoal): Goal => {
   } else if (!isOldGoal(habit, g)) return g
   // Distance goals once counted days for a great week. They now use a quarter of the month's distance.
   return { from: g.from, ...(g.month ? { month: g.month, weeklyTotal: Math.round(g.month * 25) / 100 } : {}), ...daily }
+}
+
+export const byPlace = (a: Habit, b: Habit) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt)
+/** Moves one habit to a new place. Habits that keep their number stay the same object, so they are not synced again. */
+export const reorder = (habits: Habit[], id: string, to: number): Habit[] => {
+  const moved = habits.find(h => h.id === id)
+  if (!moved) return habits
+  const list = habits.filter(h => h.id !== id)
+  list.splice(Math.max(0, Math.min(to, list.length)), 0, moved)
+  return list.map((h, i) => (h.order === i + 1 ? h : { ...h, order: i + 1 }))
 }

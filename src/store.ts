@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { Goal, Habit, isOldGoal, Page, PageGoal, Post, Status, upgradeGoal, upgradePost } from './logic'
+import { byPlace, Goal, Habit, isOldGoal, Page, PageGoal, Post, reorder, Status, upgradeGoal, upgradePost } from './logic'
 import { Change, Col, Data, diff } from './sync'
 
 // The app always reads and writes this local copy, so it is instant and works offline.
@@ -68,7 +68,7 @@ export const getData = () => data
 /** Data from the cloud: replaces one list and is not sent back. */
 export const receive = (col: Col, items: object[]) => {
   const next = { ...data, [col]: items } as Data
-  if (col === 'habits') next.habits.sort((a, b) => a.createdAt - b.createdAt)
+  if (col === 'habits') next.habits.sort(byPlace)
   if (col === 'pages') next.pages.sort((a, b) => a.order - b.order)
   data = next
   localStorage.setItem(KEY, JSON.stringify(data))
@@ -103,6 +103,9 @@ const upsert = <T extends { id: string }>(list: T[], item: T) =>
   list.some(x => x.id === item.id) ? list.map(x => (x.id === item.id ? item : x)) : [...list, item]
 
 export const saveHabit = (h: Habit) => commit({ ...data, habits: upsert(data.habits, h) })
+export const moveHabit = (id: string, to: number) => {
+  if (data.habits.findIndex(h => h.id === id) !== to) commit({ ...data, habits: reorder(data.habits, id, to) })
+}
 export const deleteHabit = (id: string) =>
   commit({ ...data, habits: data.habits.filter(h => h.id !== id), logs: data.logs.filter(l => l.habitId !== id) })
 /** One log per habit and day. Pass null to clear it. */
