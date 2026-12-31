@@ -8,6 +8,18 @@ A small habit and content tracker that installs on desktop and Android, works of
 
 The screenshots show sample data.
 
+## Download
+
+| Device | File | First time you open it |
+|---|---|---|
+| Mac | [Baani-Mac.dmg](https://github.com/dipakcodes/Baani-Habit-Tracker/releases/latest/download/Baani-Mac.dmg) | Drag Baani to Applications and open it. When macOS blocks it, go to System Settings, Privacy & Security, and choose Open Anyway. |
+| Windows | [Baani-Windows.exe](https://github.com/dipakcodes/Baani-Habit-Tracker/releases/latest/download/Baani-Windows.exe) | If a blue warning appears, choose More info, then Run anyway. |
+| Android | [Baani-Android.apk](https://github.com/dipakcodes/Baani-Habit-Tracker/releases/latest/download/Baani-Android.apk) | Open the file and allow installs from your browser when asked. |
+
+The warnings appear because the apps are not signed with paid Apple or Microsoft certificates. Every file is built from this code by [GitHub Actions](.github/workflows/downloads.yml).
+
+The downloads keep everything on your device and do not sync. Deleting the app can delete your logs. To sync between devices, set up your own Firebase project as described below.
+
 ## Run it
 
 1. `npm install`
