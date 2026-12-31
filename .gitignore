@@ -14,3 +14,4 @@ private-starter.json
 *.p12
 *.jks
 *.keystore
+signing-key
