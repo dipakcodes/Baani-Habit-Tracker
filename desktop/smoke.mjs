@@ -12,7 +12,7 @@ for (let i = 0; i < 40 && count !== 5; i++) {
     const page = (await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(t => t.url.startsWith('baani://app/'))
     const ws = new WebSocket(page.webSocketDebuggerUrl)
     count = await new Promise((done, fail) => {
-      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: "document.querySelectorAll('.row').length" } }))
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: "document.querySelector('.show-habits[aria-expanded=false]')?.click(); new Promise(r => setTimeout(() => r(document.querySelectorAll('#habit-list:not([hidden]) .row').length), 300))", awaitPromise: true } }))
       ws.onmessage = m => done(JSON.parse(m.data).result.result.value)
       ws.onerror = fail
     })

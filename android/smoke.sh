@@ -18,10 +18,10 @@ PY
 }
 adb shell dumpsys webviewupdate | grep -m1 'Current WebView package' || true
 adb install -r Baani-Android.apk
-open; wait_for 'Running'; sleep 12; # a tap is lost while a slow test phone is still starting
+open; wait_for 'of 5 habits done'; sleep 12; # a tap is lost while a slow test phone is still starting
  adb exec-out screencap -p > screen-1.png
-tap Gym; wait_for '1 day'; sleep 3
+tap 'Baani, '; wait_for 'Running'; tap Gym; wait_for '1 day'; sleep 3
 adb shell am force-stop $app
-open; wait_for '1 day'; sleep 8; adb exec-out screencap -p > screen-2.png
+open; wait_for '1 of 5 habits done'; sleep 8; tap 'Baani, '; wait_for '1 day'; sleep 1; adb exec-out screencap -p > screen-2.png
 tap 'Switch to light'; wait_for 'Switch to dark'; sleep 1; adb exec-out screencap -p > screen-3.png
 echo 'The app opens, logs a habit and keeps it.'

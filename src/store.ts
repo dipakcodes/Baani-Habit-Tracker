@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { byPlace, Goal, Habit, isOldGoal, Page, PageGoal, Post, reorder, Status, upgradeGoal, upgradePost } from './logic'
+import { byPlace, dateScheduled, Goal, Habit, Counter, inCounter, isOldGoal, Page, PageGoal, Post, reorder, upgradeGoal, upgradePost } from './logic'
 import { Change, Col, Data, diff } from './sync'
 
 // The app always reads and writes this local copy, so it is instant and works offline.
@@ -116,14 +116,21 @@ export const setLog = (habitId: string, date: string, value: number | null) => {
 /** Runs are separate logs, so one day can hold several. */
 export const addRun = (habitId: string, date: string, value: number) =>
   commit({ ...data, logs: [...data.logs, { id: newId(), habitId, date, value }] })
+/** Clears a habit for one day, with every run on it. */
+export const clearDay = (habitId: string, date: string) =>
+  commit({ ...data, logs: data.logs.filter(l => l.habitId !== habitId || l.date !== date) })
 export const deleteLog = (id: string) => commit({ ...data, logs: data.logs.filter(l => l.id !== id) })
-/** One tap is one entry, so taps on two devices add up. Only posted entries belong to a day. */
-export const addPost = (page: string, status: Status, day: string) =>
-  commit({ ...data, posts: [...data.posts, { id: newId(), title: '', page, date: status === 'posted' ? day : '', status, notes: '' }] })
-export const removePost = (page: string, status: Status, day: string) => {
-  const same = data.posts.filter(p => p.page === page && p.status === status && (status !== 'posted' || p.date === day))
+/** One tap is one entry, so taps on two devices add up. Posted entries belong to a day, scheduled ones to that day's month. */
+export const addPost = (page: string, status: Counter, day: string) =>
+  commit({ ...data, posts: [...data.posts, { id: newId(), title: '', page, date: day, status, notes: '' }] })
+export const removePost = (page: string, status: Counter, day: string) => {
+  const same = data.posts.filter(p => p.page === page && inCounter(p, status, day))
   const last = same.filter(p => !p.title && !p.notes).at(-1) ?? same.at(-1) // keep older titled entries longest
   if (last) commit({ ...data, posts: data.posts.filter(p => p.id !== last.id) })
+}
+export const dateOldScheduled = (day: string) => {
+  const posts = dateScheduled(data.posts, day)
+  if (posts !== data.posts) commit({ ...data, posts })
 }
 /** Saves the page list. A page that is gone takes its posts and goals with it. */
 export const savePages = (pages: Page[], goals: PageGoal[]) => {

@@ -23,7 +23,7 @@ export interface Habit {
 }
 export interface Log { id: string; habitId: string; date: string; value: number }
 export type Status = 'progress' | 'scheduled' | 'posted'
-export interface Post { id: string; title: string; page: string; date: string /* empty until planned; the day it went out once posted */; status: Status; notes: string }
+export interface Post { id: string; title: string; page: string; date: string /* the day it went out once posted; any day in its month once scheduled; empty in progress */; status: Status; notes: string }
 export interface Page { id: string; name: string; color: string; order: number }
 /** Posts a month for a page, from this month until the next goal. 0 means no goal. */
 export interface PageGoal { id: string; page: string; from: string; target: number }
@@ -143,15 +143,21 @@ export const formatMonth = (h: Pick<Habit, 'type' | 'unit'>, v: number) =>
   h.type === 'tick' ? `${num(v)} ${v === 1 ? 'day' : 'days'}` : formatValue(h, v)
 
 const inWeek = (d: string, day: string) => weekStart(d) === weekStart(day)
-/** What a page posted around a day, and what is waiting at each stage. */
+export type Counter = Extract<Status, 'scheduled' | 'posted'>
+/** The entries behind one counter: posted is counted by day, scheduled by month. */
+export const inCounter = (p: Post, status: Counter, day: string) =>
+  p.status === status && (status === 'posted' ? p.date === day : p.date.slice(0, 7) === day.slice(0, 7))
+/** Earlier versions saved scheduled entries without a date. They join the given day's month. */
+export const dateScheduled = (posts: Post[], day: string): Post[] =>
+  posts.some(p => p.status === 'scheduled' && !p.date) ? posts.map(p => (p.status === 'scheduled' && !p.date ? { ...p, date: day } : p)) : posts
+/** What a page posted around a day, and what it scheduled that month. */
 export const countPosts = (posts: Post[], day: string) => {
   const posted = posts.filter(p => p.status === 'posted')
   return {
-    day: posted.filter(p => p.date === day).length,
+    day: posts.filter(p => inCounter(p, 'posted', day)).length,
     week: posted.filter(p => p.date && inWeek(p.date, day)).length,
     month: posted.filter(p => p.date.slice(0, 7) === day.slice(0, 7)).length,
-    progress: posts.filter(p => p.status === 'progress').length,
-    scheduled: posts.filter(p => p.status === 'scheduled').length,
+    scheduled: posts.filter(p => inCounter(p, 'scheduled', day)).length,
   }
 }
 export const pageTarget = (goals: PageGoal[], page: string, month: string) =>

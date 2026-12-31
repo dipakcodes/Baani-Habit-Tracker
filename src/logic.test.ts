@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byPlace, reorder, addDays, addMonths, countPosts, formatMonth, formatValue, goalFor, Habit, indexLogs, isHit, level, monthGoal, monthStatus, monthWeeks, parseAmount, pageTarget, Post, Status, upgradeGoal, upgradePost, weekDays, weekStart, weekStatus, weekStreak } from './logic'
+import { byPlace, reorder, addDays, addMonths, countPosts, dateScheduled, formatMonth, formatValue, goalFor, Habit, indexLogs, isHit, level, monthGoal, monthStatus, monthWeeks, parseAmount, pageTarget, Post, Status, upgradeGoal, upgradePost, weekDays, weekStart, weekStatus, weekStreak } from './logic'
 
 const habit = (h: Partial<Habit>): Habit => ({ id: 'h', name: 'H', type: 'tick', icon: '', color: '', goals: [], createdAt: 0, ...h })
 const run = habit({ type: 'distance', goals: [
@@ -114,12 +114,19 @@ describe('older data', () => {
 })
 
 describe('content', () => {
-  it('counts posted by day, week and month, and stock by stage', () => {
-    const post = (status: Status, date = ''): Post => ({ id: status + date, title: '', page: 'coder', status, date, notes: '' })
+  const post = (status: Status, date = ''): Post => ({ id: status + date, title: '', page: 'coder', status, date, notes: '' })
+  it('counts posted by day, week and month, and scheduled by month', () => {
     const posts = [post('posted', '2027-01-13'), post('posted', '2027-01-11'), post('posted', '2027-01-02'), post('posted', '2026-12-31'),
       post('scheduled', '2027-01-20'), post('progress'), post('progress')]
-    expect(countPosts(posts, '2027-01-13')).toEqual({ day: 1, week: 2, month: 3, progress: 2, scheduled: 1 })
+    expect(countPosts(posts, '2027-01-13')).toEqual({ day: 1, week: 2, month: 3, scheduled: 1 })
     expect(formatMonth({ type: 'tick' }, 1)).toBe('1 day')
+  })
+  it('counts posted by day and scheduled by month', () => {
+    const posts = [post('scheduled', '2026-12-31'), post('scheduled', '2027-01-01'), post('scheduled', '2027-01-01'), post('posted', '2027-01-01'), post('progress')]
+    const at = (day: string) => { const c = countPosts(posts, day); return [c.scheduled, c.day] }
+    expect([at('2026-12-31'), at('2027-01-01'), at('2027-01-20')]).toEqual([[1, 0], [2, 1], [2, 0]])
+    expect(dateScheduled(posts, '2027-01-05')).toBe(posts)
+    expect(dateScheduled([post('scheduled'), post('progress')], '2026-12-31').map(p => p.date)).toEqual(['2026-12-31', ''])
   })
   it('carries page goals forward until changed or removed', () => {
     const g = (from: string, target: number, page = 'coder') => ({ id: page + from, page, from, target })

@@ -25,6 +25,7 @@ function App() {
   const today = useToday()
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('home')
   const [picked, setPicked] = useState<string | null>(null) // null follows today
+  const [listOpen, setListOpen] = useState(false) // Home starts with the habits tucked away
   const [editing, setEditing] = useState<Habit | 'new' | null>(null)
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? 'dark')
   const index = useMemo(() => indexLogs(logs), [logs])
@@ -41,8 +42,8 @@ function App() {
     <>
       <nav className="tabs glass" aria-label="Main">{TABS.map(([id, label, Icon]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={20} aria-hidden />{label}</button>)}</nav>
       <main>
-        {tab === 'home' && <Today {...shared} logs={logs} date={picked ?? today} setDate={setDate} theme={theme} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} onNew={() => setEditing('new')} />}
-        {tab === 'calendar' && <CalendarView {...shared} onPick={d => { setDate(d); setTab('home') }} />}
+        {tab === 'home' && <Today {...shared} logs={logs} date={picked ?? today} setDate={setDate} open={listOpen} setOpen={setListOpen} theme={theme} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} onNew={() => setEditing('new')} />}
+        {tab === 'calendar' && <CalendarView {...shared} onPick={d => { setDate(d); setListOpen(true); setTab('home') }} />}
         {tab === 'habits' && <Habits {...shared} onEdit={setEditing} />}
         {tab === 'content' && <Content posts={posts} pageGoals={pageGoals} pages={pages} today={today} />}
       </main>

@@ -1,7 +1,7 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Minus, Pencil, Plus, X } from 'lucide-react'
-import { addDays, addMonths, countPosts, monthWeeks, Page, PageGoal, pageTarget, parseAmount, Post, Status } from './logic'
-import { addPost, newId, PAGE_COLORS, removePost, savePages } from './store'
+import { addDays, addMonths, Counter, countPosts, monthWeeks, Page, PageGoal, pageTarget, parseAmount, Post } from './logic'
+import { addPost, dateOldScheduled, newId, PAGE_COLORS, removePost, savePages } from './store'
 import { fmt, monthName, Sheet, Stepper, tint } from './ui'
 
 type Start = 'edit' | 'page' | 'channel'
@@ -11,6 +11,7 @@ export function Content({ posts, pageGoals, pages, today }: { posts: Post[]; pag
   const [day, setDay] = useState(today)
   const [only, setOnly] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Start | null>(null)
+  useEffect(() => dateOldScheduled(today), [posts, today])
   const goTo = (d: string) => { setDay(d); setMonth(d.slice(0, 7)) }
   const dayName = day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : fmt(day, { weekday: 'long' })
   const shownPages = pages.filter(p => !only || p.id === only || !pages.some(x => x.id === only))
@@ -23,16 +24,19 @@ export function Content({ posts, pageGoals, pages, today }: { posts: Post[]; pag
         <div className="rows">{pages.map(p => {
           const c = countPosts(posts.filter(x => x.page === p.id), day)
           const target = pageTarget(pageGoals, p.id, day.slice(0, 7))
-          const counters: [Status, string, number][] = [['progress', 'In progress', c.progress], ['scheduled', 'Scheduled', c.scheduled], ['posted', 'Posted', c.day]]
+          const monthLong = fmt(day, { month: 'long' }), left = target ? target - c.month : 0
+          const counters: [Counter, string, string, number][] = [['posted', 'Posted', day === today ? 'Today' : fmt(day, { day: 'numeric', month: 'long' }), c.day], ['scheduled', 'Scheduled', `All of ${monthLong}`, c.scheduled]]
           return (
             <article key={p.id} className="glass page-card" style={tint(p.color)}>
-              <header><i aria-hidden /><h2>{p.name}</h2></header>
-              <p className="row-line"><small>{c.month}{target ? ` of ${target}` : ''} posted this month</small><small>{c.week} this week</small>
-                {target && c.month >= target ? <small className="great">Goal reached</small> : null}</p>
-              <div className="counters">{counters.map(([status, label, n]) => (
+              <header><i aria-hidden /><h2>{p.name}</h2>{!target && <button className="set-goal" onClick={() => setSheet('edit')} aria-label={`Set a monthly goal for ${p.name}`}>Set goal</button>}</header>
+              <div className="page-month">
+                <p><b>{c.month}</b> {target ? `of ${target} ` : ''}posted in {monthLong}{target ? <small className={left > 0 ? undefined : 'great'}>{left > 0 ? `${left} to go` : 'Goal reached'}</small> : null}</p>
+                {target && <div className="bar"><i style={{ width: `${Math.min(1, c.month / target) * 100}%` }} /></div>}
+              </div>
+              <div className="counters">{counters.map(([status, label, when, n]) => (
                 <div key={status} className="tile" data-on={n > 0 || undefined}>
-                  <button className="tile-add" disabled={status === 'posted' && day > today} aria-label={`Add one to ${label}, ${p.name}, ${n} now`} onClick={() => addPost(p.id, status, day)}>
-                    <span>{label}</span><b>{n ? `+${n}` : <Plus size={20} aria-hidden />}</b></button>
+                  <button className="tile-add" disabled={status === 'posted' && day > today} aria-label={`Add one to ${label}, ${when}, ${p.name}, ${n} now`} onClick={() => addPost(p.id, status, day)}>
+                    <span>{label}<small>{when}</small></span><b>{n ? `+${n}` : <Plus size={20} aria-hidden />}</b></button>
                   {n > 0 && <button className="tile-minus" aria-label={`Take one off ${label}, ${p.name}`} onClick={() => removePost(p.id, status, day)}><Minus size={15} /></button>}
                 </div>))}</div>
             </article>)

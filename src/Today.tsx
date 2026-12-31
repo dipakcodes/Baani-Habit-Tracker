@@ -1,18 +1,18 @@
 import { FormEvent, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Moon, Plus, Sun, Trophy, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Moon, Plus, Sun, Trophy, X } from 'lucide-react'
 import { addDays, DayTotals, formatMonth, formatValue, Habit, isHit, Log, monthStatus, parseAmount, unitOf, weekStatus } from './logic'
-import { addRun, deleteLog, moveHabit, setLog } from './store'
+import { addRun, clearDay, deleteLog, moveHabit, setLog } from './store'
 import { Reorder } from './Reorder'
 import { SyncButton } from './SyncButton'
 import { fmt, HabitIcon, Ring, Sheet, tint } from './ui'
 
 interface Props {
   habits: Habit[]; logs: Log[]; index: Map<string, DayTotals>; date: string; today: string; theme: string
-  setDate: (d: string) => void; onTheme: () => void; onNew: () => void
+  open: boolean; setOpen: (open: boolean) => void; setDate: (d: string) => void; onTheme: () => void; onNew: () => void
 }
 
 /** Home is only for logging. Graphs and editing live in the Habits tab. */
-export function Today({ habits, logs, index, date, today, theme, setDate, onTheme, onNew }: Props) {
+export function Today({ habits, logs, index, date, today, theme, open, setOpen, setDate, onTheme, onNew }: Props) {
   const [logging, setLogging] = useState<Habit | null>(null)
   const done = habits.filter(h => index.get(h.id)?.has(date)).length
   const label = date === today ? 'Today' : date === addDays(today, -1) ? 'Yesterday' : date === addDays(today, 1) ? 'Tomorrow' : fmt(date, { weekday: 'long' })
@@ -28,10 +28,12 @@ export function Today({ habits, logs, index, date, today, theme, setDate, onThem
         </Ring>
         <button className="icon-btn" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}><ChevronRight size={20} /></button>
       </header>
-      <Reorder onMove={moveHabit}>
+      {habits.length > 0 && <button className="show-habits" aria-expanded={open} aria-controls="habit-list" aria-label={`Baani, ${done} of ${habits.length} habits done`} onClick={() => setOpen(!open)}>
+        Baani<small>{done} of {habits.length}</small><ChevronDown size={22} aria-hidden /></button>}
+      <div id="habit-list" hidden={!open && habits.length > 0}><Reorder onMove={moveHabit}>
         {habits.map(h => <Row key={h.id} habit={h} days={index.get(h.id)} date={date} onLog={() => setLogging(h)} />)}
         {!habits.length && <button className="primary" onClick={onNew}><Plus size={18} />Create your first habit</button>}
-      </Reorder>
+      </Reorder></div>
       {logging && <LogSheet habit={logging} date={date} today={today} days={index.get(logging.id)} logs={logs.filter(l => l.habitId === logging.id && l.date === date)} onClose={() => setLogging(null)} />}
     </section>
   )
@@ -98,7 +100,7 @@ function LogSheet({ habit, date, today, days, logs, onClose }: { habit: Habit; d
         {!runs && before !== undefined && <p className="hint center">The day before: {formatValue(habit, before)}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary">{runs ? 'Add run' : 'Save'}</button>
-        {current !== undefined && <button type="button" className="danger quiet" onClick={() => { setLog(habit.id, date, null); onClose() }}>Clear this log</button>}
+        {logs.length > 0 && <button type="button" className="danger quiet" onClick={() => { clearDay(habit.id, date); onClose() }}>Clear this log</button>}
       </form>
     </Sheet>
   )
